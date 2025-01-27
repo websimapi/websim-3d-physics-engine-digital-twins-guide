@@ -50,7 +50,7 @@ class PhysicsDemo {
     document.getElementById('physics-parameters').appendChild(gui.domElement);
     
     gui.add(this.parameters, 'gravity', -20, 0).onChange(value => {
-      this!._world.gravity.set(0, value, 0);
+      this.world.gravity.set(0, value, 0);  
     });
     gui.add(this.parameters, 'restitution', 0, 1);
     gui.add(this.parameters, 'friction', 0, 1);
@@ -141,7 +141,7 @@ class PhysicsDemo {
     const cube = new THREE.Mesh(geometry, material);
     this.scene.add(cube);
 
-    const cubeShape = new CANNON.Button(new CANNON.Vec3(size/2, size/2, size/2));
+    const cubeShape = new CANNON.Box(new CANNON.Vec3(size/2, size/2, size/2));  
     const cubeBody = new CANNON.Body({
       mass: 1,
       shape: cubeShape,
