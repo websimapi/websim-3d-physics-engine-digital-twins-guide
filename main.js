@@ -206,9 +206,191 @@ class PhysicsDemo {
   }
 }
 
+class DigitalTwinDemo {
+  constructor(realWorldId, digitalTwinId) {
+    this.realWorldContainer = document.getElementById(realWorldId);
+    this.twinContainer = document.getElementById(digitalTwinId);
+    
+    // Setup both scenes
+    this.setupRealWorld();
+    this.setupDigitalTwin();
+    
+    // Parameters that can diverge between real and virtual
+    this.parameters = {
+      gravity: -9.82,
+      noise: 0.1,
+      synchronizationRate: 1.0
+    };
+    
+    this.setupGUI();
+    this.animate();
+  }
+
+  setupRealWorld() {
+    // Real world scene setup
+    this.realScene = new THREE.Scene();
+    this.realCamera = new THREE.PerspectiveCamera(
+      75,
+      this.realWorldContainer.clientWidth / this.realWorldContainer.clientHeight,
+      0.1,
+      1000
+    );
+    
+    this.realRenderer = new THREE.WebGLRenderer({ antialias: true });
+    this.realRenderer.setSize(
+      this.realWorldContainer.clientWidth,
+      this.realWorldContainer.clientHeight
+    );
+    this.realWorldContainer.appendChild(this.realRenderer.domElement);
+
+    // Real world physics
+    this.realWorld = new CANNON.World();
+    this.realWorld.gravity.set(0, this.parameters.gravity, 0);
+    
+    // Real world controls
+    this.realControls = new OrbitControls(this.realCamera, this.realRenderer.domElement);
+    this.realCamera.position.set(5, 5, 5);
+    
+    this.setupRealWorldObjects();
+  }
+
+  setupDigitalTwin() {
+    // Digital twin scene setup
+    this.twinScene = new THREE.Scene();
+    this.twinCamera = new THREE.PerspectiveCamera(
+      75,
+      this.twinContainer.clientWidth / this.twinContainer.clientHeight,
+      0.1,
+      1000
+    );
+    
+    this.twinRenderer = new THREE.WebGLRenderer({ antialias: true });
+    this.twinRenderer.setSize(
+      this.twinContainer.clientWidth,
+      this.twinContainer.clientHeight
+    );
+    this.twinContainer.appendChild(this.twinRenderer.domElement);
+
+    // Twin physics
+    this.twinWorld = new CANNON.World();
+    this.twinWorld.gravity.set(0, this.parameters.gravity, 0);
+    
+    // Twin controls
+    this.twinControls = new OrbitControls(this.twinCamera, this.twinRenderer.domElement);
+    this.twinCamera.position.set(5, 5, 5);
+    
+    this.setupTwinObjects();
+  }
+
+  setupRealWorldObjects() {
+    // Add pendulum to real world
+    const sphereGeometry = new THREE.SphereGeometry(0.5);
+    const sphereMaterial = new THREE.MeshPhongMaterial({ color: 0xff0000 });
+    this.realPendulum = new THREE.Mesh(sphereGeometry, sphereMaterial);
+    this.realScene.add(this.realPendulum);
+
+    // Physics body for pendulum
+    const sphereShape = new CANNON.Sphere(0.5);
+    this.realPendulumBody = new CANNON.Body({
+      mass: 1,
+      shape: sphereShape,
+      position: new CANNON.Vec3(0, 3, 0)
+    });
+    this.realWorld.addBody(this.realPendulumBody);
+
+    // Add anchor point and constraint
+    const pivotA = new CANNON.Vec3(0, 0, 0);
+    const pivotB = new CANNON.Vec3(0, 2, 0);
+    this.realConstraint = new CANNON.PointToPointConstraint(
+      this.realPendulumBody,
+      pivotA,
+      new CANNON.Body({ mass: 0 }),
+      pivotB
+    );
+    this.realWorld.addConstraint(this.realConstraint);
+
+    this.setupLights(this.realScene);
+  }
+
+  setupTwinObjects() {
+    // Mirror setup from real world for digital twin
+    const sphereGeometry = new THREE.SphereGeometry(0.5);
+    const sphereMaterial = new THREE.MeshPhongMaterial({ color: 0x0000ff });
+    this.twinPendulum = new THREE.Mesh(sphereGeometry, sphereMaterial);
+    this.twinScene.add(this.twinPendulum);
+
+    const sphereShape = new CANNON.Sphere(0.5);
+    this.twinPendulumBody = new CANNON.Body({
+      mass: 1,
+      shape: sphereShape,
+      position: new CANNON.Vec3(0, 3, 0)
+    });
+    this.twinWorld.addBody(this.twinPendulumBody);
+
+    const pivotA = new CANNON.Vec3(0, 0, 0);
+    const pivotB = new CANNON.Vec3(0, 2, 0);
+    this.twinConstraint = new CANNON.PointToPointConstraint(
+      this.twinPendulumBody,
+      pivotA,
+      new CANNON.Body({ mass: 0 }),
+      pivotB
+    );
+    this.twinWorld.addConstraint(this.twinConstraint);
+
+    this.setupLights(this.twinScene);
+  }
+
+  setupLights(scene) {
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+    scene.add(ambientLight);
+
+    const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    directionalLight.position.set(5, 5, 5);
+    scene.add(directionalLight);
+  }
+
+  setupGUI() {
+    const gui = new dat.GUI({ autoPlace: false });
+    document.getElementById('twin-parameters').appendChild(gui.domElement);
+    
+    gui.add(this.parameters, 'noise', 0, 0.5).name('Sensor Noise');
+    gui.add(this.parameters, 'synchronizationRate', 0, 1).name('Sync Rate');
+  }
+
+  animate() {
+    requestAnimationFrame(() => this.animate());
+
+    // Step physics with added noise for "real world"
+    this.realWorld.step(1/60);
+    this.twinWorld.step(1/60);
+
+    // Add some noise to real world to simulate sensor errors
+    const noise = (Math.random() - 0.5) * this.parameters.noise;
+    this.realPendulumBody.position.y += noise;
+
+    // Sync digital twin based on sync rate
+    if (Math.random() < this.parameters.synchronizationRate) {
+      this.twinPendulumBody.position.copy(this.realPendulumBody.position);
+      this.twinPendulumBody.velocity.copy(this.realPendulumBody.velocity);
+    }
+
+    // Update visuals
+    this.realPendulum.position.copy(this.realPendulumBody.position);
+    this.twinPendulum.position.copy(this.twinPendulumBody.position);
+
+    // Update controls and render
+    this.realControls.update();
+    this.twinControls.update();
+    
+    this.realRenderer.render(this.realScene, this.realCamera);
+    this.twinRenderer.render(this.twinScene, this.twinCamera);
+  }
+}
+
 // Initialize when DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
   const physicsDemo = new PhysicsDemo('physics-demo');
+  const twinDemo = new DigitalTwinDemo('real-world', 'digital-twin');
   
   // Update code examples with more detailed implementations
   const physicsCode = document.getElementById('physics-code');
