@@ -1,6 +1,15 @@
 import * as THREE from 'https://cdn.skypack.dev/three@0.132.2';
 import { OrbitControls } from 'https://cdn.skypack.dev/three@0.132.2/examples/jsm/controls/OrbitControls.js';
 
+// Show loading indicator
+const loadingIndicator = document.getElementById('loading');
+loadingIndicator.style.display = 'block';
+
+// Ensure CANNON is loaded
+if (typeof CANNON === 'undefined') {
+  throw new Error('CANNON.js not loaded! Please check your script includes.');
+}
+
 class PhysicsDemo {
   constructor(containerId) {
     this.container = document.getElementById(containerId);
@@ -41,7 +50,7 @@ class PhysicsDemo {
     document.getElementById('physics-parameters').appendChild(gui.domElement);
     
     gui.add(this.parameters, 'gravity', -20, 0).onChange(value => {
-      this.world.gravity.set(0, value, 0);
+      this!._world.gravity.set(0, value, 0);
     });
     gui.add(this.parameters, 'restitution', 0, 1);
     gui.add(this.parameters, 'friction', 0, 1);
@@ -132,7 +141,7 @@ class PhysicsDemo {
     const cube = new THREE.Mesh(geometry, material);
     this.scene.add(cube);
 
-    const cubeShape = new CANNON.Box(new CANNON.Vec3(size/2, size/2, size/2));
+    const cubeShape = new CANNON.Button(new CANNON.Vec3(size/2, size/2, size/2));
     const cubeBody = new CANNON.Body({
       mass: 1,
       shape: cubeShape,
@@ -208,8 +217,13 @@ class PhysicsDemo {
 
 class DigitalTwinDemo {
   constructor(realWorldId, digitalTwinId) {
+    // Ensure elements exist before proceeding
     this.realWorldContainer = document.getElementById(realWorldId);
     this.twinContainer = document.getElementById(digitalTwinId);
+    
+    if (!this.realWorldContainer || !this.twinContainer) {
+      throw new Error('Container elements not found!');
+    }
     
     // Setup both scenes
     this.setupRealWorld();
@@ -387,22 +401,38 @@ class DigitalTwinDemo {
   }
 }
 
-// Initialize when DOM is loaded
-document.addEventListener('DOMContentLoaded', () => {
-  const physicsDemo = new PhysicsDemo('physics-demo');
-  const twinDemo = new DigitalTwinDemo('real-world', 'digital-twin');
-  
-  // Update code examples with more detailed implementations
+// Initialize when DOM is loaded and ensure all resources are available
+window.addEventListener('load', () => {
+  try {
+    // Hide loading indicator
+    loadingIndicator.style.display = 'none';
+    
+    // Initialize demos
+    const physicsDemo = new PhysicsDemo('physics-demo');
+    const twinDemo = new DigitalTwinDemo('real-world', 'digital-twin');
+    
+    // Update code examples
+    updateCodeExamples();
+  } catch (error) {
+    console.error('Error initializing demos:', error);
+    loadingIndicator.textContent = 'Error loading physics engine. Please refresh the page.';
+  }
+});
+
+function updateCodeExamples() {
   const physicsCode = document.getElementById('physics-code');
-  physicsCode.textContent = `
+  const twinCode = document.getElementById('twin-code');
+  
+  if (physicsCode && twinCode) {
+    physicsCode.textContent = `
 // Advanced Physics Engine Implementation
 class PhysicsWorld {
   constructor() {
     this.bodies = [];
-    this.gravity = new Vector3(0, -9.81, 0);
-    this.collisionDetector = new BroadphaseCollision();
-    this.constraintSolver = new SequentialImpulseSolver();
-    this.integrator = new VerletIntegrator();
+    this.gravity = new CANNON.Vec3(0, -9.81, 0);
+    this.collisionDetector = new CANNON.NaiveBroadphase();
+    this.constraintSolver = new CANNON.SequentialImpulseSolver();
+    this.integrator = new CANNON.VerletIntegrator();
   }
 
   step(deltaTime) {
@@ -429,13 +459,12 @@ class PhysicsWorld {
   // Additional advanced physics methods...
 }`;
 
-  const twinCode = document.getElementById('twin-code');
-  twinCode.textContent = `
+    twinCode.textContent = `
 // Advanced Digital Twin Implementation
 class DigitalTwin {
   constructor(physicalSystem) {
     this.physicalSystem = physicalSystem;
-    this.virtualModel = new PhysicsWorld();
+    this.virtualModel = new CANNON.World();
     this.sensorNetwork = new SensorNetwork();
     this.stateEstimator = new KalmanFilter();
     this.predictionEngine = new MachineLearningPredictor();
@@ -463,4 +492,8 @@ class DigitalTwin {
 
   // Additional advanced twin methods...
 }`;
-});
+  }
+}
+
+// Export classes for potential reuse
+export { PhysicsDemo, DigitalTwinDemo };
