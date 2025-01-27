@@ -94,6 +94,12 @@ li:before {
   border-radius: 8px;
   padding: 1rem;
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  position: relative;
+}
+
+.example pre {
+  max-height: 400px;
+  overflow-y: auto;
 }
 
 pre {
@@ -104,9 +110,82 @@ pre {
   overflow-x: auto;
 }
 
+.controls-panel {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 100;
+  background: rgba(255, 255, 255, 0.9);
+  padding: 10px;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.controls-panel button {
+  background: var(--secondary-color);
+  color: white;
+  border: none;
+  padding: 8px 16px;
+  margin: 4px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.3s;
+}
+
+.controls-panel button:hover {
+  background: var(--primary-color);
+}
+
+#twin-demo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+#real-world, #digital-twin {
+  background: #fff;
+  border-radius: 8px;
+  height: 300px;
+  position: relative;
+}
+
+.parameter-controls {
+  margin-top: 1rem;
+  padding: 1rem;
+  background: #fff;
+  border-radius: 8px;
+}
+
+.dg.main {
+  margin-top: 1rem;
+}
+
+.simulation-label {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background: rgba(0, 0, 0, 0.7);
+  color: white;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 0.8rem;
+}
+
 @media (max-width: 768px) {
   .interactive-section,
   .code-examples {
     grid-template-columns: 1fr;
+  }
+  
+  #twin-demo {
+    grid-template-columns: 1fr;
+  }
+  
+  .controls-panel {
+    position: relative;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
   }
 }
